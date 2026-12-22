@@ -48,6 +48,7 @@ export default function MapView({ entries, onSelect, embed = false, initialView,
     })
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
+      crossOrigin: 'anonymous', // sans ça, les tuiles gardées hors ligne comptent ~7 Mo chacune
       className: 'sg-tiles',
       keepBuffer: 6,
       updateWhenIdle: false,

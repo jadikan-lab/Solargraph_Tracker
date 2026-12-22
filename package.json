@@ -5,15 +5,18 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:pages": "vite build && cp quick.html dist/quick.html && cp service-worker.js dist/service-worker.js",
+    "build:pages": "vite build && cp quick.html dist/quick.html",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "browser-image-compression": "^1.0.17",
     "leaflet": "^1.9.4",
     "localforage": "^1.10.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "browser-image-compression": "^1.0.17",
     "uuid": "^9.0.0"
   },
   "devDependencies": {

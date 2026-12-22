@@ -1,6 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import './fonts'
 import './styles.css'
 
 class ErrorBoundary extends React.Component {
@@ -25,3 +26,9 @@ class ErrorBoundary extends React.Component {
 
 const root = createRoot(document.getElementById('root'))
 root.render(<ErrorBoundary><App/></ErrorBoundary>)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js').catch((error) => console.warn('Hors ligne indisponible :', error))
+}
+// Demande au navigateur de ne pas effacer les fiches et photos quand la place manque.
+navigator.storage?.persist?.().catch(() => {})

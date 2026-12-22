@@ -119,7 +119,12 @@ function loadGoogleScript() {
     script.defer = true
     script.dataset.googleGsi = 'true'
     script.onload = () => resolve()
-    script.onerror = () => reject(new Error('Impossible de charger Google Identity Services.'))
+    script.onerror = () => {
+      // Permet un nouvel essai au retour du réseau.
+      script.remove()
+      googleScriptPromise = null
+      reject(new Error(navigator.onLine ? 'Impossible de charger la connexion Google.' : 'Hors ligne : connexion Google indisponible.'))
+    }
     document.head.appendChild(script)
   })
 
@@ -183,11 +188,20 @@ async function fetchGoogleProfile() {
   return response.json()
 }
 
+// Le jeton Google dure environ une heure.
+function checkSession(response) {
+  if (response.status !== 401) return
+  accessToken = null
+  setState({ authenticated: false })
+  throw new Error('Session Google expirée, reconnecte-toi dans Réglages.')
+}
+
 async function driveFind() {
   const query = encodeURIComponent(`name='${driveFileName}'`)
   const response = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
+  checkSession(response)
   if (!response.ok) throw new Error('Lecture du fichier Drive impossible.')
   const payload = await response.json()
   return payload.files?.[0]?.id || null
@@ -456,7 +470,7 @@ function entryModifiedAt(entry) {
   return Number(entry?.updatedAt || entry?.retrievalDate || entry?.createdAt || 0)
 }
 
-function mergeEntries(localEntries, driveEntries) {
+export function mergeEntries(localEntries, driveEntries) {
   const byId = new Map()
 
   for (const entry of driveEntries || []) {

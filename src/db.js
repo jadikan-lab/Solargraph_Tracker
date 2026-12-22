@@ -33,4 +33,5 @@ async function replaceEntries(entries) {
   await store.setItem(ENTRIES_KEY, entries)
   return entries
 }
-export default { getEntries, addEntry, updateEntry, deleteEntry, replaceEntries }
+async function restoreEntry(id) { return updateEntry(id, { deletedAt: null }) }
+export default { restoreEntry, getEntries, addEntry, updateEntry, deleteEntry, replaceEntries }

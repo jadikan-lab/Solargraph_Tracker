@@ -11,6 +11,7 @@ import {
   connectPreviewDrive,
   disconnectPreviewDrive,
   getPreviewDriveState,
+  mergeEntries,
   initPreviewDrive,
   publishPreviewToMyDrive,
   setPreviewAutoPublishEnabled,
@@ -62,7 +63,13 @@ export default function App() {
     if (!isPreview) return undefined
 
     initPreviewDrive()
-    return subscribePreviewDrive(setDriveState)
+    const unsubscribe = subscribePreviewDrive(setDriveState)
+    const onBackOnline = async () => {
+      await initPreviewDrive()
+      if (getPreviewDriveState().authenticated) syncRef.current('Réseau retrouvé')
+    }
+    window.addEventListener('online', onBackOnline)
+    return () => { unsubscribe(); window.removeEventListener('online', onBackOnline) }
   }, [isPreview])
 
   useEffect(() => {
@@ -89,17 +96,30 @@ export default function App() {
 
   const refresh = async () => setEntries(await db.getEntries())
 
+  // Fusionne avec les fiches modifiées pendant la synchro, pour ne pas les écraser.
+  const syncWithDrive = async () => {
+    const merged = await syncPreviewEntries(await db.getEntries())
+    const next = mergeEntries(await db.getEntries(), merged)
+    await db.replaceEntries(next)
+    return next
+  }
+
   const syncPreviewIfNeeded = async (successMessage) => {
     const localEntries = await db.getEntries()
     let nextEntries = localEntries
 
+    if (isPreview && !navigator.onLine) {
+      setEntries(localEntries)
+      if (successMessage) setToast({ kind: 'success', msg: `${successMessage} · gardé sur le téléphone` })
+      return localEntries
+    }
+
     if (isPreview && driveState.authenticated) {
       try {
-        nextEntries = await syncPreviewEntries(localEntries)
-        await db.replaceEntries(nextEntries)
+        nextEntries = await syncWithDrive()
       } catch (error) {
         setEntries(localEntries)
-        setToast({ kind: 'error', msg: `Sync Drive preview impossible: ${error.message}` })
+        setToast({ kind: 'error', msg: `Enregistré sur le téléphone, mais pas sur Drive : ${error.message}` })
         return localEntries
       }
     }
@@ -113,16 +133,25 @@ export default function App() {
       }
     }
     if (successMessage) {
-      const suffix = isPreview && driveState.authenticated ? ' · Drive partagé synchro' : ' · synchro non active'
+      const suffix = isPreview && driveState.authenticated ? ' · Drive synchronisé' : ' · sur ce téléphone seulement'
       setToast({ kind: 'success', msg: successMessage + suffix })
     }
     return nextEntries
   }
 
+  const syncRef = useRef(null)
+  syncRef.current = syncPreviewIfNeeded
+
+  const onRestore = async (id) => {
+    await db.restoreEntry(id)
+    await syncPreviewIfNeeded('Sténopé restauré')
+  }
+
   const onAdd = async (entry) => {
     await db.addEntry(entry)
-    await syncPreviewIfNeeded('Sténopé enregistré')
+    // Avant la synchro : changer d'onglet efface le message affiché.
     setTab('liste')
+    await syncPreviewIfNeeded('Sténopé enregistré')
   }
 
   const onUpdate = async (id, patch) => {
@@ -229,10 +258,9 @@ export default function App() {
   const handlePreviewConnect = async () => {
     try {
       await connectPreviewDrive({ forceAccountChooser: true })
-      const merged = await syncPreviewEntries(await db.getEntries())
-      await db.replaceEntries(merged)
+      const merged = await syncWithDrive()
       setEntries(merged)
-      setToast({ kind: 'success', msg: 'Compte Google connecté · preview synchronisée' })
+      setToast({ kind: 'success', msg: 'Compte Google connecté · fiches synchronisées' })
     } catch (error) {
       setToast({ kind: 'error', msg: `Connexion Google impossible: ${error.message}` })
     }
@@ -240,15 +268,14 @@ export default function App() {
 
   const handlePreviewDisconnect = async () => {
     await disconnectPreviewDrive()
-    setToast({ kind: 'success', msg: 'Compte Google déconnecté pour la preview' })
+    setToast({ kind: 'success', msg: 'Compte Google déconnecté' })
   }
 
   const handlePreviewSyncNow = async () => {
     try {
-      const merged = await syncPreviewEntries(await db.getEntries())
-      await db.replaceEntries(merged)
+      const merged = await syncWithDrive()
       setEntries(merged)
-      setToast({ kind: 'success', msg: 'Preview synchronisée avec Drive' })
+      setToast({ kind: 'success', msg: 'Fiches synchronisées avec Drive' })
     } catch (error) {
       setToast({ kind: 'error', msg: `Sync Drive impossible: ${error.message}` })
     }
@@ -291,12 +318,11 @@ export default function App() {
     <>
       {/* Mobile shell */}
       <div className="app-shell mobile-only">
-        {isPreview && tab === 'reglages' && <div className="banner-preview">Preview · mêmes données que la version classique</div>}
         {!online && <div className="banner-offline">Hors ligne — les modifs sont conservées en local</div>}
         {tab === 'ajouter'  && <div className="screen"><AddForm onAdd={onAdd} onDone={() => setTab('liste')}/></div>}
         {tab === 'liste'    && <Liste entries={visibleEntries} onSelect={setSelected}/>} 
         {tab === 'carte'    && <Carte entries={visibleEntries} onSelect={setSelected}/>} 
-        {tab === 'reglages' && <Reglages isPreview={isPreview} runtime={runtime} driveState={driveState} onConnectDrive={handlePreviewConnect} onDisconnectDrive={handlePreviewDisconnect} onSyncNow={handlePreviewSyncNow} onPublishDrive={handlePreviewPublish} onToggleAutoPublish={handlePreviewToggleAutoPublish} onCheckIntegrity={handlePreviewIntegrityCheck} onExportCsv={handleExportCsv} exportStats={{ entriesCount: visibleEntries.length, archiveCount: csvArchiveCount, lastExportAt: csvLastExportAt }}/>} 
+        {tab === 'reglages' && <Reglages deletedEntries={entries.filter((e) => e.deletedAt)} onRestore={onRestore} isPreview={isPreview} runtime={runtime} driveState={driveState} onConnectDrive={handlePreviewConnect} onDisconnectDrive={handlePreviewDisconnect} onSyncNow={handlePreviewSyncNow} onPublishDrive={handlePreviewPublish} onToggleAutoPublish={handlePreviewToggleAutoPublish} onCheckIntegrity={handlePreviewIntegrityCheck} onExportCsv={handleExportCsv} exportStats={{ entriesCount: visibleEntries.length, archiveCount: csvArchiveCount, lastExportAt: csvLastExportAt }}/>} 
         <TabBar active={tab} onTab={setTab}/>
         {toast && <Toast kind={toast.kind} onClose={() => setToast(null)}>{toast.msg}</Toast>}
       </div>
@@ -306,7 +332,7 @@ export default function App() {
         <aside className="nav">
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontWeight: 500, fontSize: 22 }}>Solargraph</div>
-            <div className="cap" style={{ marginTop: 4 }}>{isPreview ? 'preview redesign · donnees partagees' : 'tracker · consultation'}</div>
+            <div className="cap" style={{ marginTop: 4 }}>tracker · consultation</div>
           </div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {[{ id: 'liste', l: 'Liste' }, { id: 'carte', l: 'Carte' }, { id: 'reglages', l: 'Réglages' }].map((it) => (
@@ -320,7 +346,7 @@ export default function App() {
           </nav>
           <div style={{ flex: 1 }}/>
           <div className="card">
-            <div style={{ fontSize: 12, fontWeight: 600 }}>{isPreview ? 'Drive preview' : 'Drive synchronisé'}</div>
+            <div style={{ fontSize: 12, fontWeight: 600 }}>Google Drive</div>
             <div style={{ fontSize: 11.5, color: 'var(--encre-mute)' }}>
               {isPreview
                 ? (driveState.authenticated
@@ -332,12 +358,11 @@ export default function App() {
           </div>
         </aside>
         <section className="center">
-          <Carte entries={entries} onSelect={setSelected}/>
+          <Carte entries={visibleEntries} onSelect={setSelected}/>
         </section>
         <aside className="right">
           <Liste entries={visibleEntries} onSelect={setSelected}/>
         </aside>
-        {isPreview && tab === 'reglages' && <div className="banner-preview desktop-preview">Preview · mêmes données que la version classique</div>}
         {toast && <Toast kind={toast.kind} onClose={() => setToast(null)}>{toast.msg}</Toast>}
       </div>
     </>

@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScreenTitle, StatusHero, Card, Chip, Btn, IconArrowR, IconPlus, IconEdit } from '../ui.jsx'
+import { ScreenTitle, StatusHero, Card, Chip, Btn, IconPlus, IconEdit } from '../ui.jsx'
 
 const DEFAULT_BOX_TYPES = ['5x7 can', 'large (5x3.5)', 'small (2.5x3.5)', 'mini', 'custom']
 const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
@@ -54,7 +54,7 @@ function ListEditor({ title, items, placeholder, onChange }) {
 
 function syncSubline(driveState) {
   if (!driveState?.authenticated) return 'Compte non connecté · aucune synchro active'
-  if (driveState.syncing) return 'Synchronisation preview en cours…'
+  if (driveState.syncing) return 'Synchronisation en cours…'
   if (driveState.lastSyncAt) return `Dernière sync ${new Date(driveState.lastSyncAt).toLocaleString('fr-FR')}`
   return 'Connecté · pas encore synchronisé'
 }
@@ -71,6 +71,8 @@ export default function Reglages({
   onCheckIntegrity,
   onExportCsv,
   exportStats = {},
+  deletedEntries = [],
+  onRestore,
 }) {
   const [boxItems, setBoxItems] = React.useState(() => readList('solar_box_types', DEFAULT_BOX_TYPES))
   const [holeItems, setHoleItems] = React.useState(() => readList('solar_holes', DEFAULT_HOLES))
@@ -195,14 +197,26 @@ export default function Reglages({
         </div>
       </Card>
       <Card>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15 }}>Corbeille (14 j)</div>
-            <div style={{ fontSize: 12.5, color: 'var(--encre-mute)' }}>0 élément restaurable</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15 }}>Corbeille</div>
+            <div style={{ fontSize: 12.5, color: 'var(--encre-mute)' }}>
+              {deletedEntries.length === 0 ? 'vide' : `${deletedEntries.length} sténopé${deletedEntries.length > 1 ? 's' : ''} à restaurer si besoin`}
+            </div>
           </div>
-          <Btn kind="paper" size="sm" iconRight={<IconArrowR size={14}/>}>ouvrir</Btn>
+          {deletedEntries.map((entry) => (
+            <div key={entry.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <div style={{ minWidth: 0, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(entry.name && entry.name.trim()) || 'Sténopé'} · {new Date(entry.createdAt).toLocaleDateString('fr-FR')}
+              </div>
+              <Btn kind="paper" size="sm" onClick={() => onRestore?.(entry.id)}>Restaurer</Btn>
+            </div>
+          ))}
         </div>
       </Card>
+      <a href="quick.html" style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--encre-mute)', padding: '4px 0 12px' }}>
+        Ouvrir l'ancienne interface (mêmes fiches, réseau nécessaire)
+      </a>
     </div>
   )
 }

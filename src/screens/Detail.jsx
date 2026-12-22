@@ -381,7 +381,7 @@ function Step2({ entry, photo, setPhoto, note, setNote, onBack, onConfirm }) {
   const pick = async (file) => {
     if (!file) return
     try {
-      const compressed = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1600 })
+      const compressed = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1600, useWebWorker: false })
       setPhoto(await imageCompression.getDataUrlFromFile(compressed))
     } catch {
       const fr = new FileReader(); fr.onload = () => setPhoto(fr.result); fr.readAsDataURL(file)

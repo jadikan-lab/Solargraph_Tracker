@@ -63,7 +63,7 @@ export default function AddForm({ onAdd, onDone }) {
         maxSizeMB: 0.35,
         maxWidthOrHeight: 1400,
         initialQuality: 0.72,
-        useWebWorker: true,
+        useWebWorker: false, // le worker télécharge son code sur internet
       })
       const dataUrl = await imageCompression.getDataUrlFromFile(compressed)
       setPhotos((current) => {

@@ -1,13 +1,28 @@
 <!doctype html>
-<html>
+<html lang="fr">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Solargraph Tracker</title>
-    <!-- Redirect to the standalone quick app -->
-    <meta http-equiv="refresh" content="0; URL=quick.html">
+    <meta name="theme-color" content="#f6f1e7" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="Solargraph" />
+    <script>
+      // storageName, entriesKey et driveFileName sont partagés avec quick.html : ne pas les changer.
+      // mode reste « preview » : il nomme les réglages Drive déjà enregistrés sur le téléphone.
+      window.__SG_RUNTIME__ = {
+        mode: 'preview',
+        preview: true,
+        storageName: 'solargraph_trk',
+        entriesKey: 'solar_entries_v3',
+        driveFileName: 'solargraph_entries.json',
+      }
+    </script>
   </head>
   <body>
-    <p>Redirection vers l'application rapide — si tu vois ce message, ouvre <a href="quick.html">quick.html</a>.</p>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
