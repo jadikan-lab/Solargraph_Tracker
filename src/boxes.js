@@ -29,6 +29,11 @@ export const DEFAULT_BOX_TYPES = [
   'custom',
 ]
 
+// Le premier est proposé d'office. Écrire 0.3 et pas 0.30 : c'est la forme enregistrée dans les fiches.
+export const DEFAULT_HOLES = ['0.26', '0.25', '0.3', '0.4', '0.5']
+
+const HOLES_KEY = 'solar_holes'
+const HOLES_VERSION_KEY = 'solar_holes_version'
 const LIST_KEY = 'solar_box_types'
 const VERSION_KEY = 'solar_box_types_version'
 const REPLACED = ['large (5x3.5)', 'small (2.5x3.5)', 'mini']
@@ -44,5 +49,18 @@ export function installBoxTypes() {
     const [can, ...models] = DEFAULT_BOX_TYPES
     localStorage.setItem(LIST_KEY, JSON.stringify([can, ...mine, ...models]))
     localStorage.setItem(VERSION_KEY, '1')
+  } catch { /* stockage indisponible : la liste par défaut sert quand même */ }
+}
+
+// Même principe : une seule fois, sans changer le trou proposé d'office.
+export function installHoles() {
+  try {
+    if (localStorage.getItem(HOLES_VERSION_KEY) === '1') return
+    let saved = null
+    try { saved = JSON.parse(localStorage.getItem(HOLES_KEY) || 'null') } catch { /* liste illisible */ }
+    const mine = Array.isArray(saved) && saved.length ? saved.map(String) : DEFAULT_HOLES
+    const missing = ['0.25', '0.3'].filter((h) => !mine.some((m) => Number(m) === Number(h)))
+    localStorage.setItem(HOLES_KEY, JSON.stringify([...mine, ...missing]))
+    localStorage.setItem(HOLES_VERSION_KEY, '1')
   } catch { /* stockage indisponible : la liste par défaut sert quand même */ }
 }

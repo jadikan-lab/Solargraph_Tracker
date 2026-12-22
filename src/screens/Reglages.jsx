@@ -1,8 +1,7 @@
 import React from 'react'
 import { ScreenTitle, StatusHero, Card, Chip, Btn, IconPlus, IconEdit } from '../ui.jsx'
-import { DEFAULT_BOX_TYPES } from '../boxes.js'
+import { DEFAULT_BOX_TYPES, DEFAULT_HOLES } from '../boxes.js'
 
-const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 
 function readList(key, fallback) {

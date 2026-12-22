@@ -2,9 +2,8 @@ import React, { useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { Btn, Card, Chip, Stat, ScreenTitle, ActionBar, StatusPill, Field, IconArrowL, IconArrowR, IconCheck, IconEdit, IconTrash, IconMore, IconPin, IconRefresh, IconPlus, IconChev } from '../ui.jsx'
 import MapView from '../components/MapView.jsx'
-import { DEFAULT_BOX_TYPES } from '../boxes.js'
+import { DEFAULT_BOX_TYPES, DEFAULT_HOLES } from '../boxes.js'
 
-const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 const ORIENTATIONS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
 
@@ -122,7 +121,9 @@ function EditView({ entry, onBack, onUpdate }) {
   const savedBoxTypes = readList('solar_box_types', DEFAULT_BOX_TYPES)
   // Une ancienne fiche garde sa boîte, même si elle n'est plus dans la liste.
   const boxTypes = entry.boxType && !savedBoxTypes.includes(entry.boxType) ? [entry.boxType, ...savedBoxTypes] : savedBoxTypes
-  const holeSizes = readList('solar_holes', DEFAULT_HOLES)
+  const savedHoles = readList('solar_holes', DEFAULT_HOLES)
+  const entryHole = entry.holeDiameter_mm != null ? String(entry.holeDiameter_mm) : ''
+  const holeSizes = entryHole && !savedHoles.includes(entryHole) ? [entryHole, ...savedHoles] : savedHoles
   const paperTypes = readList('solar_papers', DEFAULT_PAPERS)
   const [name, setName] = useState(entry.name || '')
   const [boxType, setBoxType] = useState(entry.boxType || boxTypes[0])

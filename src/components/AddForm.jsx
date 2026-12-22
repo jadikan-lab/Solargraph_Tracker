@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { Btn, Chip, Field, ScreenTitle, StatusPill, IconCheck, IconPin, IconCamera, IconChev } from '../ui.jsx'
-import { DEFAULT_BOX_TYPES } from '../boxes.js'
+import { DEFAULT_BOX_TYPES, DEFAULT_HOLES } from '../boxes.js'
 
-const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 const ORIENTATIONS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
 

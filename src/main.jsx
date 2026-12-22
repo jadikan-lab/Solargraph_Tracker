@@ -1,7 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { installBoxTypes } from './boxes'
+import { installBoxTypes, installHoles } from './boxes'
 import './fonts'
 import './styles.css'
 
@@ -26,6 +26,7 @@ class ErrorBoundary extends React.Component {
 }
 
 installBoxTypes()
+installHoles()
 
 const root = createRoot(document.getElementById('root'))
 root.render(<ErrorBoundary><App/></ErrorBoundary>)
