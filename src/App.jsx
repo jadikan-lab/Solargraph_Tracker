@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import db from './db'
 import { TabBar, Toast } from './ui.jsx'
+import { buildBackup, countPhotos, lastBackupAt, mergeBackup, mergeLists, parseBackup, saveBackup } from './backup'
 import AddForm from './components/AddForm'
 import Liste from './screens/Liste'
 import Carte from './screens/Carte'
@@ -32,6 +33,8 @@ function readNumberStorage(key, fallback = 0) {
   }
 }
 
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
+
 export default function App() {
   const runtime = window.__SG_RUNTIME__ || {}
   const isPreview = runtime.preview === true
@@ -43,6 +46,7 @@ export default function App() {
   const [driveState, setDriveState] = useState(getPreviewDriveState())
   const [csvArchiveCount, setCsvArchiveCount] = useState(() => readNumberStorage(CSV_EXPORT_COUNTER_KEY, 0))
   const [csvLastExportAt, setCsvLastExportAt] = useState(() => readNumberStorage(CSV_EXPORT_LAST_AT_KEY, 0))
+  const [backupAt, setBackupAt] = useState(lastBackupAt)
   const visibleEntries = entries.filter((entry) => !entry.deletedAt)
   const tabRef = useRef(tab)
   const selectedRef = useRef(selected)
@@ -255,6 +259,34 @@ export default function App() {
     setToast({ kind: 'success', msg: `CSV exporté (${allEntries.length} entrées) · archive #${seq}` })
   }
 
+  const handleBackup = async () => {
+    try {
+      const all = await db.getEntries()
+      const file = buildBackup(all)
+      if (!(await saveBackup(file))) return
+      setBackupAt(lastBackupAt())
+      const size = (file.size / 1048576).toFixed(1).replace('.', ',')
+      setToast({ kind: 'success', msg: `Sauvegarde créée · ${plural(all.length, 'fiche', 'fiches')} · ${plural(countPhotos(all), 'photo', 'photos')} · ${size} Mo` })
+    } catch (error) {
+      setToast({ kind: 'error', msg: `Sauvegarde impossible : ${error.message}` })
+    }
+  }
+
+  const handleRestoreBackup = async (file) => {
+    if (!file) return
+    try {
+      const backup = parseBackup(await file.text())
+      const { merged, added, updated } = mergeBackup(await db.getEntries(), backup.entries)
+      if (added || updated) await db.replaceEntries(merged)
+      mergeLists(backup.lists)
+      const skipped = backup.skipped ? ` · ${backup.skipped} illisibles` : ''
+      await syncPreviewIfNeeded(`Relu : ${plural(added, 'fiche ajoutée', 'fiches ajoutées')}, ${updated} mise${updated > 1 ? 's' : ''} à jour${skipped}`)
+    } catch (error) {
+      const full = error.name === 'QuotaExceededError' || /too large/i.test(error.message)
+      setToast({ kind: 'error', msg: `Rien n'a été changé : ${full ? 'trop de photos pour ce navigateur' : error.message}` })
+    }
+  }
+
   const handlePreviewConnect = async () => {
     try {
       await connectPreviewDrive({ forceAccountChooser: true })
@@ -304,6 +336,10 @@ export default function App() {
     }
   }
 
+  const reglages = (
+    <Reglages onBackup={handleBackup} onRestoreBackup={handleRestoreBackup} photosCount={countPhotos(entries)} backupAt={backupAt} deletedEntries={entries.filter((e) => e.deletedAt)} onRestore={onRestore} isPreview={isPreview} runtime={runtime} driveState={driveState} onConnectDrive={handlePreviewConnect} onDisconnectDrive={handlePreviewDisconnect} onSyncNow={handlePreviewSyncNow} onPublishDrive={handlePreviewPublish} onToggleAutoPublish={handlePreviewToggleAutoPublish} onCheckIntegrity={handlePreviewIntegrityCheck} onExportCsv={handleExportCsv} exportStats={{ entriesCount: visibleEntries.length, archiveCount: csvArchiveCount, lastExportAt: csvLastExportAt }}/>
+  )
+
   if (selected) {
     return (
       <div className="app-shell">
@@ -322,7 +358,7 @@ export default function App() {
         {tab === 'ajouter'  && <div className="screen"><AddForm onAdd={onAdd} onDone={() => setTab('liste')}/></div>}
         {tab === 'liste'    && <Liste entries={visibleEntries} onSelect={setSelected}/>} 
         {tab === 'carte'    && <Carte entries={visibleEntries} onSelect={setSelected}/>} 
-        {tab === 'reglages' && <Reglages deletedEntries={entries.filter((e) => e.deletedAt)} onRestore={onRestore} isPreview={isPreview} runtime={runtime} driveState={driveState} onConnectDrive={handlePreviewConnect} onDisconnectDrive={handlePreviewDisconnect} onSyncNow={handlePreviewSyncNow} onPublishDrive={handlePreviewPublish} onToggleAutoPublish={handlePreviewToggleAutoPublish} onCheckIntegrity={handlePreviewIntegrityCheck} onExportCsv={handleExportCsv} exportStats={{ entriesCount: visibleEntries.length, archiveCount: csvArchiveCount, lastExportAt: csvLastExportAt }}/>} 
+        {tab === 'reglages' && reglages} 
         <TabBar active={tab} onTab={setTab}/>
         {toast && <Toast kind={toast.kind} onClose={() => setToast(null)}>{toast.msg}</Toast>}
       </div>
@@ -361,7 +397,7 @@ export default function App() {
           <Carte entries={visibleEntries} onSelect={setSelected}/>
         </section>
         <aside className="right">
-          <Liste entries={visibleEntries} onSelect={setSelected}/>
+          {tab === 'reglages' ? reglages : <Liste entries={visibleEntries} onSelect={setSelected}/>}
         </aside>
         {toast && <Toast kind={toast.kind} onClose={() => setToast(null)}>{toast.msg}</Toast>}
       </div>

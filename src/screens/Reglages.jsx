@@ -72,7 +72,12 @@ export default function Reglages({
   exportStats = {},
   deletedEntries = [],
   onRestore,
+  onBackup,
+  onRestoreBackup,
+  photosCount = 0,
+  backupAt = 0,
 }) {
+  const backupInput = React.useRef(null)
   const [boxItems, setBoxItems] = React.useState(() => readList('solar_box_types', DEFAULT_BOX_TYPES))
   const [holeItems, setHoleItems] = React.useState(() => readList('solar_holes', DEFAULT_HOLES))
   const [paperItems, setPaperItems] = React.useState(() => readList('solar_papers', DEFAULT_PAPERS))
@@ -176,6 +181,26 @@ export default function Reglages({
       <ListEditor title="Boîtes" items={boxItems} placeholder="Ajouter un type de boîte" onChange={updateBoxes}/>
       <ListEditor title="Diamètres" items={holeItems} placeholder="Ajouter un diamètre" onChange={updateHoles}/>
       <ListEditor title="Papiers" items={paperItems} placeholder="Ajouter un type de papier" onChange={updatePapers}/>
+      <Card>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15 }}>Sauvegarde complète</div>
+            <div style={{ fontSize: 12.5, color: 'var(--encre-mute)', marginTop: 4, lineHeight: 1.45 }}>
+              Un seul fichier avec les fiches, les photos et tes listes. Marche sans réseau. Relire une sauvegarde n'efface rien : la version la plus récente de chaque fiche est gardée.
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Chip muted>{photosCount} photo{photosCount > 1 ? 's' : ''}</Chip>
+            <Chip muted>dernière : {backupAt ? new Date(backupAt).toLocaleString('fr-FR') : 'jamais'}</Chip>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Btn kind="primary" size="sm" onClick={onBackup}>Sauvegarder</Btn>
+            <Btn kind="paper" size="sm" onClick={() => backupInput.current?.click()}>Relire une sauvegarde</Btn>
+            <input ref={backupInput} type="file" accept=".json,application/json" aria-label="Fichier de sauvegarde" style={{ display: 'none' }}
+                   onChange={(e) => { onRestoreBackup?.(e.target.files[0]); e.target.value = '' }}/>
+          </div>
+        </div>
+      </Card>
       <Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
