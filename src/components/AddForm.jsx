@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { Btn, Chip, Field, ScreenTitle, StatusPill, IconCheck, IconPin, IconCamera, IconChev } from '../ui.jsx'
+import { DEFAULT_BOX_TYPES } from '../boxes.js'
 
-const DEFAULT_BOX_TYPES = ['5x7 can', 'large (5x3.5)', 'small (2.5x3.5)', 'mini', 'custom']
 const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 const ORIENTATIONS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
@@ -202,24 +202,24 @@ export default function AddForm({ onAdd, onDone }) {
                value={name} onChange={(e) => setName(e.target.value)} placeholder="Toit Ouest — équinoxe"/>
       </Field>
 
+      <Field label="Boîte">
+        <select className="select" value={boxType} onChange={(e) => setBoxType(e.target.value)}>
+          {boxTypes.map((b) => <option key={b} value={b}>{b}</option>)}
+        </select>
+      </Field>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Field label="Boîte">
-          <select className="select" value={boxType} onChange={(e) => setBoxType(e.target.value)}>
-            {boxTypes.map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </Field>
         <Field label="Trou (Ø mm)">
           <select className="select" value={holeDiameter} onChange={(e) => setHoleDiameter(Number(e.target.value))}>
             {holeSizes.map((h) => <option key={h} value={toNumber(h, 0.26)}>{h}</option>)}
           </select>
         </Field>
+        <Field label="Papier">
+          <select className="select" value={paperType} onChange={(e) => setPaperType(e.target.value)}>
+            {paperTypes.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </Field>
       </div>
-
-      <Field label="Papier">
-        <select className="select" value={paperType} onChange={(e) => setPaperType(e.target.value)}>
-          {paperTypes.map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-      </Field>
 
       <Field label="Orientation">
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

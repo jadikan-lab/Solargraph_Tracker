@@ -9,6 +9,7 @@ Nouvelle interface et mode hors ligne publiés le 2026-12-22.
 - `quick.html` : l'ancienne, gardée en secours (lien en bas des Réglages). Mêmes fiches.
 - Mode hors ligne : `service-worker.js` (modèle rempli par `vite.config.js` à la construction). Appli, polices et cartes déjà vues sont gardées ; une nouvelle version s'installe à l'ouverture suivante.
 - Corbeille : on peut restaurer une fiche depuis les Réglages.
+- Types de boîtes : la 5x7 can et les modèles de `Fusion 360/Stenope`, mêmes noms que les dossiers de STL (`src/boxes.js`). Publié le 2026-12-22.
 
 ## Lancer
 - `npm run dev` : développement, sans mode hors ligne.

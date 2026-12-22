@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { Btn, Card, Chip, Stat, ScreenTitle, ActionBar, StatusPill, Field, IconArrowL, IconArrowR, IconCheck, IconEdit, IconTrash, IconMore, IconPin, IconRefresh, IconPlus, IconChev } from '../ui.jsx'
 import MapView from '../components/MapView.jsx'
+import { DEFAULT_BOX_TYPES } from '../boxes.js'
 
-const DEFAULT_BOX_TYPES = ['5x7 can', 'large (5x3.5)', 'small (2.5x3.5)', 'mini', 'custom']
 const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 const ORIENTATIONS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
@@ -119,7 +119,9 @@ function DetailView({ entry, onBack, onUpdate, onDelete, onEdit, onRecuperer }) 
 }
 
 function EditView({ entry, onBack, onUpdate }) {
-  const boxTypes = readList('solar_box_types', DEFAULT_BOX_TYPES)
+  const savedBoxTypes = readList('solar_box_types', DEFAULT_BOX_TYPES)
+  // Une ancienne fiche garde sa boîte, même si elle n'est plus dans la liste.
+  const boxTypes = entry.boxType && !savedBoxTypes.includes(entry.boxType) ? [entry.boxType, ...savedBoxTypes] : savedBoxTypes
   const holeSizes = readList('solar_holes', DEFAULT_HOLES)
   const paperTypes = readList('solar_papers', DEFAULT_PAPERS)
   const [name, setName] = useState(entry.name || '')
@@ -227,24 +229,24 @@ function EditView({ entry, onBack, onUpdate }) {
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sans nom"/>
       </Field>
 
+      <Field label="Boîte">
+        <select className="select" value={boxType} onChange={(e) => setBoxType(e.target.value)}>
+          {boxTypes.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+      </Field>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Field label="Boîte">
-          <select className="select" value={boxType} onChange={(e) => setBoxType(e.target.value)}>
-            {boxTypes.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </Field>
         <Field label="Trou (Ø mm)">
           <select className="select" value={holeDiameter} onChange={(e) => setHoleDiameter(e.target.value)}>
             {holeSizes.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </Field>
+        <Field label="Papier">
+          <select className="select" value={paperType} onChange={(e) => setPaperType(e.target.value)}>
+            {paperTypes.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </Field>
       </div>
-
-      <Field label="Papier">
-        <select className="select" value={paperType} onChange={(e) => setPaperType(e.target.value)}>
-          {paperTypes.map((item) => <option key={item} value={item}>{item}</option>)}
-        </select>
-      </Field>
 
       <Field label="Orientation">
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

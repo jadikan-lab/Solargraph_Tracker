@@ -1,7 +1,7 @@
 import React from 'react'
 import { ScreenTitle, StatusHero, Card, Chip, Btn, IconPlus, IconEdit } from '../ui.jsx'
+import { DEFAULT_BOX_TYPES } from '../boxes.js'
 
-const DEFAULT_BOX_TYPES = ['5x7 can', 'large (5x3.5)', 'small (2.5x3.5)', 'mini', 'custom']
 const DEFAULT_HOLES = ['0.26', '0.4', '0.5']
 const DEFAULT_PAPERS = ['Fomaspeed 311', 'RA4 Fujichristal', 'Ilford RC', 'Ilford FB', 'random']
 
